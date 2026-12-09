@@ -1,0 +1,110 @@
+using System;
+using System.Collections.Generic;
+
+class Diff
+{
+    enum DiffType
+    {
+        Equal,
+        Added,
+        Removed
+    }
+
+    record DiffLine(DiffType Type, string Text);
+
+    static List<DiffLine> Compare(string[] oldLines, string[] newLines)
+    {
+        int m = oldLines.Length;
+        int n = newLines.Length;
+
+        int[,] lcs = new int[m + 1, n + 1];
+
+        // LCSテーブル作成
+        for (int i = m - 1; i >= 0; i--)
+        {
+            for (int j = n - 1; j >= 0; j--)
+            {
+                if (oldLines[i] == newLines[j])
+                    lcs[i, j] = lcs[i + 1, j + 1] + 1;
+                else
+                    lcs[i, j] = Math.Max(lcs[i + 1, j], lcs[i, j + 1]);
+            }
+        }
+
+        List<DiffLine> result = new();
+
+        int x = 0;
+        int y = 0;
+
+        while (x < m && y < n)
+        {
+            if (oldLines[x] == newLines[y])
+            {
+                result.Add(new DiffLine(DiffType.Equal, oldLines[x]));
+                x++;
+                y++;
+            }
+            else if (lcs[x + 1, y] >= lcs[x, y + 1])
+            {
+                result.Add(new DiffLine(DiffType.Removed, oldLines[x]));
+                x++;
+            }
+            else
+            {
+                result.Add(new DiffLine(DiffType.Added, newLines[y]));
+                y++;
+            }
+        }
+
+        while (x < m)
+        {
+            result.Add(new DiffLine(DiffType.Removed, oldLines[x]));
+            x++;
+        }
+
+        while (y < n)
+        {
+            result.Add(new DiffLine(DiffType.Added, newLines[y]));
+            y++;
+        }
+
+        return result;
+    }
+
+    static void Main()
+    {
+        string[] oldFile =
+        {
+            "apple",
+            "banana",
+            "orange",
+            "grape"
+        };
+
+        string[] newFile =
+        {
+            "apple",
+            "orange",
+            "melon",
+            "grape"
+        };
+
+        var diff = Compare(oldFile, newFile);
+
+        foreach (var line in diff)
+        {
+            switch (line.Type)
+            {
+                case DiffType.Equal:
+                    Console.WriteLine("  " + line.Text);
+                    break;
+                case DiffType.Added:
+                    Console.WriteLine("+ " + line.Text);
+                    break;
+                case DiffType.Removed:
+                    Console.WriteLine("- " + line.Text);
+                    break;
+            }
+        }
+    }
+}
